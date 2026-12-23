@@ -636,6 +636,25 @@ void runTests(string rdmdApp, string compiler, string model)
         }
     }
 
+    /* Modules imported by an --extra-file are dependencies too */
+    {
+        TmpDir srcDir = "rdmdTest";
+        immutable string mainSrc = srcDir.buildPath("main.d");
+        immutable string extraSrc = srcDir.buildPath("extra.d");
+        immutable string depSrc = srcDir.buildPath("dep.d");
+        std.file.write(mainSrc, "module main; int x; int main() { return x; }");
+        std.file.write(extraSrc, "import main, dep; static this() { x = g(); }");
+        std.file.write(depSrc, "module dep; int g() { return 1; }");
+
+        auto args = rdmdArgs ~ ["-i", "--extra-file=" ~ extraSrc, mainSrc];
+        res = execute(args);
+        enforce(res.status == 1, res.output);
+
+        std.file.write(depSrc, "module dep; int g() { return 2; }");
+        res = execute(args);
+        enforce(res.status == 2, res.output);
+    }
+
     version (Posix)
     {
         import std.conv : to;
