@@ -631,17 +631,19 @@ void runTests(string rdmdApp, string compiler, string model)
             {
                 remove(textOutput);
             }
+            // The compiler is set through RDMD_DMD: make mangles .SHELLFLAGS
+            // starting with --compiler=..., taking it for a variable assignment.
             enum makefileFormatter = `.ONESHELL:
 SHELL = %s
-.SHELLFLAGS = %-(%s %) --eval
+.SHELLFLAGS = %s --eval
 %s:
 	import std.file;
 	write("$@","hello world\n");`;
-            string makefileString = format!makefileFormatter(rdmdArgs[0], rdmdArgs[1 .. $], textOutput);
+            string makefileString = format!makefileFormatter(rdmdApp, modelSwitch(model), textOutput);
             auto makefilePath = tempDir().buildPath("rdmd_makefile_test.mak");
             std.file.write(makefilePath, makefileString);
             auto make = environment.get("MAKE") is null ? "make" : environment.get("MAKE");
-            res = execute([make, "-f", makefilePath]);
+            res = execute([make, "-f", makefilePath], ["RDMD_DMD": compiler]);
             enforce(res.status == 0, res.output);
             enforce(std.file.read(textOutput) == "hello world\n");
         }
