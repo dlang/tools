@@ -616,6 +616,26 @@ void runTests(string rdmdApp, string compiler, string model)
         enforce(res.status == 1, res.output);
     }
 
+    /* Relative --extra-file paths from different directories must not
+    share a cached build */
+    {
+        TmpDir srcDir = "rdmdTest";
+        foreach (i, d; ["a", "b"])
+        {
+            mkdirRecurse(srcDir.buildPath(d));
+            std.file.write(srcDir.buildPath(d, "extra.d"),
+                    format("module extra; int f() { return %s; }", i + 10));
+        }
+
+        foreach (i, d; ["a", "b"])
+        {
+            res = execute(rdmdArgs ~ ["--extra-file=extra.d",
+                    "--eval=import extra; write(f());"], null, Config.none,
+                    size_t.max, srcDir.buildPath(d));
+            enforce(res.status == 0 && res.output.endsWith(format("%s", i + 10)), res.output);
+        }
+    }
+
     version (Posix)
     {
         import std.conv : to;

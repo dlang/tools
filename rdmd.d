@@ -449,7 +449,7 @@ private string getWorkPath(in string root, in string[] compilerFlags)
         if (irrelevantSwitches.canFind(flag)) continue;
         context.put(flag.representation);
     }
-    foreach (f; extraFiles) context.put(f.representation);
+    foreach (f; extraFiles) context.put(f.absolutePath().representation);
     auto digest = context.finish();
     auto hash = toHexString(digest);
 
