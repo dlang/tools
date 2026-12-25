@@ -735,7 +735,7 @@ private string[string] getDependencies(string rootModule, string workDir,
     auto depsGetter =
         // "cd " ~ shellQuote(rootDir) ~ " && "
         [ compiler ] ~ compilerFlags ~
-        ["-v", "-o-", rootModule, "-I" ~ rootDir];
+        ["-v", "-o-", rootModule, "-I" ~ rootDir] ~ extraFiles;
 
     scope(failure)
     {
